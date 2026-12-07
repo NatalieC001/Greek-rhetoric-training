@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PROGYMNASMATA — Oral Rhetoric Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF9F6',
+            card: '#FFFFFF',
+            ink: '#18181B',
+            muted: '#52525B',
+            border: '#E4E4E7',
+            accent: '#C2410C',
+            accentHover: '#9A3412',
+            sage: '#15803D',
+            soft: '#F4F3EF'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAF9F6;
+      color: #18181B;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .font-teleprompter {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: clamp(1.45rem, 2.6vw, 1.75rem);
+      line-height: 1.75;
+    }
+    .cue-rise {
+      color: #C2410C;
+      font-weight: 600;
+    }
+    .cue-fall {
+      color: #1D4ED8;
+      font-weight: 600;
+    }
+    .cue-stress {
+      text-decoration: underline;
+      text-decoration-color: #C2410C;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+      font-weight: 500;
+    }
+    .cue-pause {
+      display: inline-block;
+      margin: 0 4px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: #F4F3EF;
+      color: #71717A;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72em;
+      vertical-align: middle;
+      user-select: none;
+    }
+    .cue-stop {
+      display: inline-block;
+      margin: 0 5px;
+      padding: 0 7px;
+      border-radius: 6px;
+      background: #FFEDD5;
+      color: #C2410C;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72em;
+      font-weight: 600;
+      vertical-align: middle;
+      user-select: none;
+    }
+    .hide-cues .cue-rise,
+    .hide-cues .cue-fall,
+    .hide-cues .cue-stress {
+      color: inherit;
+      text-decoration: none;
+      font-weight: inherit;
+    }
+    .hide-cues .cue-sym,
+    .hide-cues .cue-pause,
+    .hide-cues .cue-stop {
+      display: none;
+    }
+    .mask-word {
+      display: inline-block;
+      background: #E4E4E7;
+      color: transparent;
+      border-radius: 6px;
+      padding: 0 6px;
+      margin: 1px 0;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .mask-word.revealed {
+      background: #FEF3C7;
+      color: #18181B;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full bg-ink text-white text-xs font-medium shadow-lg transition-opacity"></div>
+
+  <!-- 1. COMPACT TOP NAVIGATION BAR (56px) -->
+  <header class="h-14 bg-card border-b border-border sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto h-full px-4 flex items-center justify-between gap-2">
+      <!-- Stage Dropdown + Step Pills -->
+      <div class="flex items-center gap-2 min-w-0">
+        <select id="stage-select" onchange="selectStage(Number(this.value))" aria-label="Select Stage"
+          class="bg-soft hover:bg-border/60 border border-border rounded-xl px-3 py-1.5 text-xs sm:text-sm font-semibold text-ink truncate max-w-[200px] sm:max-w-[290px] focus:outline-none focus:border-accent cursor-pointer">
+        </select>
+
+        <div id="step-pills" class="flex items-center gap-1 shrink-0"></div>
+      </div>
+
+      <!-- Right Actions: New Lines & Export Code -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-new-lines" onclick="generateFreshLines()"
+          class="px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-soft text-xs font-medium text-ink transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <span class="hidden sm:inline">New Lines</span>
+        </button>
+
+        <button onclick="openExportModal()"
+          class="px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-soft text-xs font-medium text-ink transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          <span class="hidden sm:inline">Export Code</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. CENTER TELEPROMPTER STAGE (Max width 760px) -->
+  <main class="flex-1 w-full max-w-[760px] mx-auto px-4 pt-6 pb-36 flex flex-col justify-center">
+
+    <!-- One-Line Plain English Task Instruction -->
+    <div class="flex items-center justify-between gap-3 mb-3 px-1">
+      <p id="task-instruction" class="text-sm font-medium text-muted leading-snug"></p>
+      <span id="stage-progress-tag" class="text-xs font-mono text-muted shrink-0"></span>
+    </div>
+
+    <!-- THE SPOKEN LINES CARD (Hero Element) -->
+    <section id="teleprompter-card" class="bg-card rounded-2xl border border-border shadow-xs p-6 sm:p-8 space-y-6">
+      <!-- Card Top Utility Row -->
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-border/70">
+        <span id="source-label" class="text-xs font-medium text-muted truncate"></span>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Dynamic Toggle Pill (Cues On/Off OR Memory Level) -->
+          <div id="card-mode-toggle"></div>
+
+          <!-- Listen Button -->
+          <button onclick="listenToLines()" id="btn-listen"
+            class="px-2.5 py-1 rounded-lg bg-soft hover:bg-border/70 text-xs font-medium text-ink transition flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+            <span>Listen</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Exact Lines to Speak OR Structured Cue Cards -->
+      <div id="teleprompter-content" class="space-y-5"></div>
+    </section>
+
+    <!-- 4. CLEAN FEEDBACK CARD (Appears only after Check Delivery) -->
+    <section id="feedback-section" class="hidden mt-6 bg-card rounded-2xl border border-border shadow-xs p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-border/70 pb-3">
+        <span class="text-xs font-mono uppercase tracking-wider font-semibold text-ink">Delivery Check</span>
+        <span id="overall-verdict" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sage/10 text-sage"></span>
+      </div>
+
+      <!-- 3-Metric Visual Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="feedback-metrics"></div>
+
+      <!-- 1 Concrete Fix + Next Step Button -->
+      <div class="bg-soft rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="text-sm text-ink">
+          <span class="font-semibold text-accent">Next Fix: </span>
+          <span id="feedback-fix"></span>
+        </div>
+        <button onclick="advanceNextStep()"
+          class="px-4 py-2 rounded-xl bg-ink hover:bg-ink/90 text-white text-xs font-semibold transition shrink-0 flex items-center justify-center gap-1.5">
+          <span>Next Step</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- 3. BOTTOM VOICE DOCK (Sticky clean bar, max-width 760px) -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-paper/95 backdrop-blur-xs border-t border-border">
+    <div class="max-w-[760px] mx-auto px-4 py-3 flex flex-col gap-2">
+
+      <!-- Subtle Live Pitch & Pause Strip (Visible only while recording) -->
+      <div id="live-telemetry-bar" class="hidden flex items-center gap-3 px-3 py-1.5 rounded-xl bg-card border border-border">
+        <canvas id="wave-canvas" class="flex-1 h-6 block"></canvas>
+        <div class="flex items-center gap-3 text-xs font-mono shrink-0">
+          <span id="live-hz" class="text-accent font-semibold">— Hz</span>
+          <span id="live-pauses" class="text-muted">0 pauses</span>
+        </div>
+      </div>
+
+      <!-- Primary Voice Controls -->
+      <div id="dock-idle" class="flex items-center justify-center gap-3">
+        <button onclick="startRecording()"
+          class="w-full sm:w-auto min-w-[220px] px-7 py-3 rounded-full bg-accent hover:bg-accentHover text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+          <span>Record</span>
+        </button>
+
+        <label class="text-xs text-muted hover:text-ink cursor-pointer underline underline-offset-2 shrink-0">
+          Upload audio
+          <input type="file" accept="audio/*" onchange="handleFileUpload(event)" class="hidden" />
+        </label>
+      </div>
+
+      <div id="dock-recording" class="hidden flex items-center justify-center">
+        <button onclick="stopRecording()"
+          class="w-full sm:w-auto min-w-[220px] px-7 py-3 rounded-full bg-ink hover:bg-ink/90 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-xs bg-accent animate-pulse"></span>
+          <span id="stop-timer-label">Stop (0:00)</span>
+        </button>
+      </div>
+
+      <div id="dock-review" class="hidden flex items-center justify-center gap-2.5">
+        <button onclick="togglePlayTake()" id="btn-play-take"
+          class="px-4 py-2.5 rounded-full border border-border bg-card hover:bg-soft text-xs sm:text-sm font-semibold text-ink transition flex items-center gap-1.5">
+          <span id="play-icon">▶</span>
+          <span id="play-label">Play</span>
+        </button>
+
+        <button onclick="redoRecording()"
+          class="px-4 py-2.5 rounded-full border border-border bg-card hover:bg-soft text-xs sm:text-sm font-semibold text-ink transition">
+          ↻ Redo
+        </button>
+
+        <button onclick="checkDelivery()" id="btn-check-delivery"
+          class="px-5 py-2.5 rounded-full bg-accent hover:bg-accentHover text-white text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
+          <span id="check-label">Check Delivery →</span>
+        </button>
+      </div>
+
+      <audio id="audio-player" class="hidden"></audio>
+    </div>
+  </footer>
+
+  <!-- Clean Export Code Modal -->
+  <div id="export-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/40 backdrop-blur-2xs">
+    <div class="bg-card border border-border rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="font-semibold text-base text-ink">Export Standalone Studio</h2>
+        <button onclick="closeExportModal()" class="text-muted hover:text-ink p-1">✕</button>
+      </div>
+      <p class="text-xs text-muted leading-relaxed">
+        Download a complete GitHub-ready bundle (<code class="font-mono text-ink">index.html</code>, <code class="font-mono text-ink">README.md</code>, <code class="font-mono text-ink">.gitignore</code>) or copy the single-file source code.
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button onclick="downloadGitHubZip()"
+          class="px-4 py-2.5 rounded-xl bg-accent hover:bg-accentHover text-white text-xs font-semibold transition">
+          Download GitHub .ZIP
+        </button>
+        <button onclick="copySourceCode()"
+          class="px-4 py-2.5 rounded-xl border border-border bg-soft hover:bg-border/70 text-xs font-semibold text-ink transition">
+          Copy index.html
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE 17-MODULE CURRICULUM (PRE-STAGE 0 + STAGES 1–16)
+    //    EVERY STEP HAS EXACT SPOKEN LINES OR STRUCTURED CUE CARDS
+    // =========================================================================
+    const CURRICULUM = [
+      {
+        id: 0,
+        name: "Stage 0 · Logic & Fallacies",
+        steps: [
+          {
+            instruction: "Read the syllogisms aloud. Rise on ↗, fall firmly on ↘, and complete the bracketed conclusion out loud.",
+            source: "Aristotle · Prior Analytics (Modus Ponens & Tollens)",
+            mode: "cues",
+            linesHtml: `“If a citizen <span class="cue-stress">guards</span> the laws<span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> the city remains <span class="cue-stress">free</span><span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span><br>Athens has <span class="cue-stress">lost</span> its freedom<span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span><br>Therefore,<span class="cue-pause">/</span> <strong>[speak the valid conclusion aloud]</strong><span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span>”`,
+            plainText: "If a citizen guards the laws, the city remains free. Athens has lost its freedom. Therefore, the citizens failed to guard the laws."
+          },
+          {
+            instruction: "Read the enthymeme aloud, then speak the hidden universal premise out loud.",
+            source: "Aristotle · Rhetoric (Enthymemes)",
+            mode: "cues",
+            linesHtml: `“No free man should <span class="cue-stress">fear</span> open debate<span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> for truth grows <span class="cue-stress">stronger</span> under scrutiny<span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span><br><br><strong>Say aloud:</strong> The unstated rule connecting these two clauses is…”`,
+            plainText: "No free man should fear open debate, for truth grows stronger under scrutiny. The unstated rule is that no free man should fear anything that strengthens truth."
+          },
+          {
+            instruction: "Read the deceptive claim aloud, then name the fallacy and explain why it fails.",
+            source: "Aristotle · Sophistical Refutations (Spotting Fallacies)",
+            mode: "cues",
+            linesHtml: `“The eclipse appeared the night <span class="cue-stress">before</span> our fleet sailed<span class="cue-pause">/</span> and our ships were <span class="cue-stress">wrecked</span><span class="cue-stop">//</span> Therefore,<span class="cue-pause">/</span> the eclipse <span class="cue-stress">sank</span> our fleet<span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span>”`,
+            plainText: "The eclipse appeared the night before our fleet sailed, and our ships were wrecked; therefore, the eclipse sank our fleet.",
+            cues: [
+              { title: "1. Name the Fallacy", text: "State aloud: False Cause (Post Hoc Ergo Propter Hoc)." },
+              { title: "2. Expose the Flaw", text: "Explain why happening earlier in time does not make an event the physical cause." }
+            ]
+          },
+          {
+            instruction: "Deliver a 30-second spoken refutation dismantling the opponent's fallacy using the 3 cue cards.",
+            source: "Live Oral Elenchus",
+            mode: "speak",
+            prompt: "Opponent's Claim: “You cannot criticize the general's retreat unless you yourself have commanded ten thousand hoplites.”",
+            plainText: "You cannot criticize the general's retreat unless you yourself have commanded ten thousand hoplites.",
+            cues: [
+              { title: "1. Label the Trick", text: "Call out the Ad Hominem / Tu Quoque diversion." },
+              { title: "2. Craft Analogy", text: "A diner judges a banquet without being a cook; a passenger judges a sinking ship." },
+              { title: "3. Return to Facts", text: "Demand evidence that the retreat actually saved the army." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 1,
+        name: "Stage 1 · Grammar & Reading",
+        steps: [
+          {
+            instruction: "Read each word group slowly. Lift pitch on ↗, drop cleanly on ↘, pause at /.",
+            source: "Grammatikē · Syllable Pitch & Stress",
+            mode: "cues",
+            linesHtml: `<span class="cue-stress">A-thē-nai</span>-oi<span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> &nbsp; <span class="cue-stress">a-nan</span>-kē<span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> &nbsp; <span class="cue-stress">ai-schy</span>-nē<span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span><br>When,<span class="cue-pause">/</span> O men of <span class="cue-stress">Athens</span><span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> when will you <span class="cue-stress">act</span><span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span>`,
+            plainText: "Athēnaioi, anankē, aischynē. When, O men of Athens, when will you act?"
+          },
+          {
+            instruction: "Read in clean 3-word breath groups. Pause briefly at / and drop pitch at //.",
+            source: "Demosthenes · First Philippic (Breath Groups)",
+            mode: "cues",
+            linesHtml: `What <span class="cue-stress">event</span><span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> are you waiting for?<span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span><br>Until <span class="cue-stress">necessity</span> compels you,<span class="cue-pause">/</span> I suppose!<span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span>`,
+            plainText: "What event are you waiting for? Until necessity compels you, I suppose!"
+          },
+          {
+            instruction: "Deliver the full periodic sentence in one controlled arc, rising toward the climax.",
+            source: "Demosthenes · First Philippic 4.10",
+            mode: "cues",
+            linesHtml: `For my part,<span class="cue-pause">/</span> I believe that to <span class="cue-stress">free men</span><span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> there can be no <span class="cue-stress">greater</span> necessity<span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> than the <span class="cue-stress">dishonor</span> of their own affairs<span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span>`,
+            plainText: "For my part, I believe that to free men there can be no greater necessity than the dishonor of their own affairs."
+          },
+          {
+            instruction: "Blind reading test (no cues). Read aloud with full command, then explain what 'necessity' means here.",
+            source: "Demosthenes · Unmarked Period",
+            mode: "plain",
+            linesHtml: `When, O men of Athens, when will you act as becomes you? What event are you waiting for? Until necessity compels you, I suppose! For my part, I believe that to free men there can be no greater necessity than the dishonor of their own affairs.`,
+            plainText: "When, O men of Athens, when will you act as becomes you? What event are you waiting for? Until necessity compels you, I suppose! For my part, I believe that to free men there can be no greater necessity than the dishonor of their own affairs."
+          }
+        ]
+      },
+      {
+        id: 2,
+        name: "Stage 2 · Memorizing Poetry",
+        steps: [
+          {
+            instruction: "Read these 2 lines aloud twice, picturing Achilles' bronze lyre at the temple gate.",
+            source: "Homer · Iliad I.1–2 (Memory Locus 1)",
+            mode: "memory",
+            maskRatio: 0,
+            lines: [
+              "Sing, O goddess, the wrath of Achilles, son of Peleus,",
+              "that destructive wrath which brought countless woes upon the Achaeans,"
+            ]
+          },
+          {
+            instruction: "Recite all 4 lines aloud. Tap any gray block only if you forget a word.",
+            source: "Homer · Iliad I.1–4 (40% Masked)",
+            mode: "memory",
+            maskRatio: 0.4,
+            lines: [
+              "Sing, O goddess, the wrath of Achilles, son of Peleus,",
+              "that destructive wrath which brought countless woes upon the Achaeans,",
+              "and hurled many valiant souls of heroes down to Hades,",
+              "making their bodies the spoil of dogs and every bird of prey,"
+            ]
+          },
+          {
+            instruction: "Recite using only the opening anchor words (75% masked).",
+            source: "Homer · Iliad I.1–6 (Anchor Cues)",
+            mode: "memory",
+            maskRatio: 0.75,
+            lines: [
+              "Sing, O goddess, the wrath of Achilles, son of Peleus,",
+              "that destructive wrath which brought countless woes upon the Achaeans,",
+              "and hurled many valiant souls of heroes down to Hades,",
+              "making their bodies the spoil of dogs and every bird of prey,",
+              "while the will of Zeus moved toward its fulfillment,",
+              "from the time when first they stood apart in strife."
+            ]
+          },
+          {
+            instruction: "Blind recitation (100% hidden). Deliver all 6 lines from memory with heroic cadence.",
+            source: "Homer · Iliad I.1–6 (Blind Performance)",
+            mode: "memory",
+            maskRatio: 1.0,
+            lines: [
+              "Sing, O goddess, the wrath of Achilles, son of Peleus,",
+              "that destructive wrath which brought countless woes upon the Achaeans,",
+              "and hurled many valiant souls of heroes down to Hades,",
+              "making their bodies the spoil of dogs and every bird of prey,",
+              "while the will of Zeus moved toward its fulfillment,",
+              "from the time when first they stood apart in strife."
+            ]
+          }
+        ]
+      },
+      {
+        id: 3,
+        name: "Stage 3 · Imitation (Mimesis)",
+        steps: [
+          {
+            instruction: "Read the classical tricolon aloud, stressing the repeated 'Not by...' openings.",
+            source: "Demosthenes · Third Philippic",
+            mode: "cues",
+            linesHtml: `<span class="cue-stress">Not</span> by speeches and votes<span class="cue-pause">/</span> are great deeds accomplished<span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span><br><span class="cue-stress">not</span> by hesitation and delay<span class="cue-pause">/</span> are cities preserved<span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span><br><span class="cue-stress">but</span> by swift action,<span class="cue-pause">/</span> disciplined resolve,<span class="cue-pause">/</span> and citizens standing in the breach<span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span>`,
+            plainText: "Not by speeches and votes are great deeds accomplished, not by hesitation and delay are cities preserved, but by swift action, disciplined resolve, and citizens standing in the breach."
+          },
+          {
+            instruction: "Speak the skeleton aloud, filling in the brackets with your own words on mastery or training.",
+            source: "Syntactic Pattern Drill",
+            mode: "plain",
+            linesHtml: `Not by <strong>[excuses]</strong> and <strong>[wishes]</strong> is excellence won,<br>not by <strong>[comfort]</strong> and <strong>[delay]</strong> is strength built,<br>but by <strong>[virtue 1]</strong>, <strong>[virtue 2]</strong>, and <strong>[action 3]</strong>.`,
+            plainText: "Not by excuses and wishes is excellence won, not by comfort and delay is strength built, but by daily discipline, clear focus, and relentless practice."
+          },
+          {
+            instruction: "Deliver your own original 3-part parallel sentence aloud using the 3 rhythm cues.",
+            source: "Original Mimesis Delivery",
+            mode: "speak",
+            prompt: "Topic: How a great republic or great mind is preserved.",
+            plainText: "Speak a 3-part tricolon: Not by X, not by Y, but by Z.",
+            cues: [
+              { title: "1. First Negative Clause", text: "“Not by [two false means] is [goal] achieved...”" },
+              { title: "2. Second Negative Clause", text: "“Not by [two weak habits] is [goal] sustained...”" },
+              { title: "3. Triumphant Pivot", text: "“But by [three decisive virtues]!”" }
+            ]
+          }
+        ]
+      },
+      {
+        id: 4,
+        name: "Stage 4 · Fable (Mythos)",
+        steps: [
+          {
+            instruction: "Read the Aesop fable aloud, giving the Wolf a harsh tone and the Lamb a calm tone.",
+            source: "Aesop · The Wolf and the Lamb",
+            mode: "plain",
+            linesHtml: `A Wolf saw a Lamb drinking at a stream and wanted a pretext to devour him. Standing upstream, the Wolf accused the Lamb of muddying his water. The Lamb replied that water flows downstream and he could not possibly muddy it. “Then last year you insulted my father!” snarled the Wolf. “I was not born last year,” said the Lamb. “No matter,” said the Wolf, “you argue too well to escape,” and ate him.<br><br><strong>Moral:</strong> Any excuse will serve a tyrant.`,
+            plainText: "A Wolf saw a Lamb drinking at a stream and wanted a pretext to devour him. Standing upstream, the Wolf accused the Lamb of muddying his water. The Lamb replied that water flows downstream and he could not possibly muddy it. Then last year you insulted my father, snarled the Wolf. I was not born last year, said the Lamb. No matter, said the Wolf, you argue too well to escape, and ate him. Moral: Any excuse will serve a tyrant."
+          },
+          {
+            instruction: "Retell the entire fable aloud in under 25 seconds using only the 3 cue cards.",
+            source: "Fable Compression (3 Sentences)",
+            mode: "speak",
+            prompt: "The Wolf and the Lamb — Rapid Compression",
+            plainText: "Retell The Wolf and the Lamb in 3 crisp sentences plus the moral.",
+            cues: [
+              { title: "1. Setup", text: "Hungry Wolf spots Lamb drinking downstream." },
+              { title: "2. Clash", text: "Lamb disproves two false charges; Wolf drops all pretense." },
+              { title: "3. Moral", text: "Wolf devours him: Any excuse serves a tyrant." }
+            ]
+          },
+          {
+            instruction: "Deliver an expanded 60-second dramatic retelling with vivid setting and dialogue.",
+            source: "Fable Amplification",
+            mode: "speak",
+            prompt: "The Wolf and the Lamb — Vivid Expansion",
+            plainText: "Expand the Wolf and the Lamb with vivid setting, dialogue, and moral.",
+            cues: [
+              { title: "1. Paint the Setting", text: "Describe the mountain brook, clear water, and stalking Wolf." },
+              { title: "2. Escalate Dialogue", text: "Voice the Wolf's rising rage vs. the Lamb's polite logic." },
+              { title: "3. Land the Moral", text: "Pause before delivering the final proverb." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 5,
+        name: "Stage 5 · Narrative (Diegema)",
+        steps: [
+          {
+            instruction: "Read this concise historical narrative aloud with clear, steady witness pacing.",
+            source: "Plato · Apology 32c (Socrates & the Thirty Tyrants)",
+            mode: "plain",
+            linesHtml: `In Athens in 404 BC, the Thirty Tyrants summoned Socrates and four citizens to the Tholos and ordered them to arrest Leon of Salamis for execution. While the other four sailed to Salamis out of fear, Socrates simply walked home alone, choosing justice over his own survival.`,
+            plainText: "In Athens in 404 BC, the Thirty Tyrants summoned Socrates and four citizens to the Tholos and ordered them to arrest Leon of Salamis for execution. While the other four sailed to Salamis out of fear, Socrates simply walked home alone, choosing justice over his own survival."
+          },
+          {
+            instruction: "Recount the event aloud in your own words, hitting all 6 Peristaseis cue cards.",
+            source: "The 6 Elements of Narrative",
+            mode: "speak",
+            prompt: "Event: Socrates defies the Thirty Tyrants' arrest order.",
+            plainText: "Recount Socrates defying the Thirty Tyrants covering Who, What, When, Where, How, Why.",
+            cues: [
+              { title: "1. Who & When", text: "Socrates and four citizens in 404 BC." },
+              { title: "2. Where & What", text: "Summoned to the Tholos; ordered to arrest Leon." },
+              { title: "3. How & Why", text: "Walked quietly home alone to avoid committing injustice." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 6,
+        name: "Stage 6 · Anecdote (Chreia)",
+        steps: [
+          {
+            instruction: "Read the maxim aloud with crisp emphasis on the contrast between 'bitter' and 'sweet'.",
+            source: "Isocrates · Chreia Maxim",
+            mode: "cues",
+            linesHtml: `Isocrates used to say<span class="cue-pause">/</span> that the roots of education are <span class="cue-stress">bitter</span><span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> yet its fruits are <span class="cue-stress">sweet</span><span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span>`,
+            plainText: "Isocrates used to say that the roots of education are bitter, yet its fruits are sweet."
+          },
+          {
+            instruction: "Expand Isocrates' saying aloud into a 45-second speech using the 4 cue cards.",
+            source: "Chreia 4-Step Expansion",
+            mode: "speak",
+            prompt: "Maxim: “The roots of education are bitter, yet its fruits are sweet.”",
+            plainText: "Expand Isocrates' maxim using Praise, Paraphrase, Cause, and Analogy/Example.",
+            cues: [
+              { title: "1. Praise & Paraphrase", text: "Honor Isocrates; restate that study starts hard and ends rewarding." },
+              { title: "2. Cause", text: "Explain why skill demands initial struggle against ignorance." },
+              { title: "3. Contrary & Analogy", text: "Without toil comes regret—like a farmer who refuses to plow." },
+              { title: "4. Example & Moral", text: "Cite Demosthenes training by the sea; urge daily discipline." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 7,
+        name: "Stage 7 · Proverb (Gnome)",
+        steps: [
+          {
+            instruction: "Read the proverb aloud with weight and clarity.",
+            source: "Classical Proverb",
+            mode: "cues",
+            linesHtml: `“A <span class="cue-stress">small</span> leak<span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> will sink a <span class="cue-stress">great</span> ship<span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span>”`,
+            plainText: "A small leak will sink a great ship."
+          },
+          {
+            instruction: "Prove why this proverb is true in daily life using the 4 cue cards.",
+            source: "Proverbial Proof",
+            mode: "speak",
+            prompt: "Proverb: “A small leak will sink a great ship.”",
+            plainText: "Prove why a small leak sinks a great ship using Meaning, Cause, Contrary, and Daily Example.",
+            cues: [
+              { title: "1. Meaning", text: "Minor neglected flaws destroy large enterprises." },
+              { title: "2. Cause", text: "Unchecked damage compounds silently over time." },
+              { title: "3. Contrast", text: "Early repair saves the vessel effortlessly." },
+              { title: "4. Daily Example", text: "Show how one dishonest habit or unkept promise ruins trust." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 8,
+        name: "Stage 8 · Refutation & Confirmation",
+        steps: [
+          {
+            instruction: "Read the myth summary aloud neutrally before taking sides.",
+            source: "Homer & Virgil · The Wooden Horse of Troy",
+            mode: "plain",
+            linesHtml: `After ten years of failing to breach Troy's walls, the Greeks built a giant hollow wooden horse, hid armed warriors inside, pretended to sail away, and persuaded the Trojans to tear down their own wall to drag it inside.`,
+            plainText: "After ten years of failing to breach Troy's walls, the Greeks built a giant hollow wooden horse, hid armed warriors inside, pretended to sail away, and persuaded the Trojans to tear down their own wall to drag it inside."
+          },
+          {
+            instruction: "REFUTE the myth aloud: argue it is impossible and absurd using the 3 cue cards.",
+            source: "Anaskeuē (Refutation)",
+            mode: "speak",
+            prompt: "Argue AGAINST the Wooden Horse story.",
+            plainText: "Refute the Wooden Horse story as implausible, impossible, and inconsistent.",
+            cues: [
+              { title: "1. Impossible", text: "Armed men could not stay silent in a stifling wooden belly." },
+              { title: "2. Implausible", text: "Trojans would inspect or burn an enemy gift, never smash their own wall." },
+              { title: "3. Inconsistent", text: "Why build a siege engine too wide for the city gates?" }
+            ]
+          },
+          {
+            instruction: "CONFIRM the exact same myth aloud: argue it is completely credible using the 3 cue cards.",
+            source: "Kataskeuē (Confirmation)",
+            mode: "speak",
+            prompt: "Argue FOR the Wooden Horse story.",
+            plainText: "Confirm the Wooden Horse story as psychologically plausible, consistent, and historically sound.",
+            cues: [
+              { title: "1. War Exhaustion", text: "Ten years of siege made Trojans desperate to believe the war had ended." },
+              { title: "2. Religious Fear", text: "A sacred offering to Athena terrified them against burning it." },
+              { title: "3. Night Ambush", text: "A small elite team opening gates from inside explains Troy's sudden fall." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 9,
+        name: "Stage 9 · Commonplace",
+        steps: [
+          {
+            instruction: "Read this archetype portrait aloud with rising moral indignation.",
+            source: "Koinos Topos · The Tyrant",
+            mode: "plain",
+            linesHtml: `A tyrant treats the laws as his personal servants, fears every virtuous citizen as a rival, surrounds himself with flatterers, and impoverishes the city so the people are too busy surviving to resist.`,
+            plainText: "A tyrant treats the laws as his personal servants, fears every virtuous citizen as a rival, surrounds himself with flatterers, and impoverishes the city so the people are too busy surviving to resist."
+          },
+          {
+            instruction: "Attack the general character of a Corrupt Judge aloud—say ZERO proper names.",
+            source: "Koinos Topos · Denunciation (No Proper Names)",
+            mode: "speak",
+            prompt: "Denounce: The Corrupt Judge (Do NOT name any real or fictional person).",
+            plainText: "Denounce the character type of a corrupt judge without naming any specific person.",
+            cues: [
+              { title: "1. Betrayal of Oath", text: "He sells verdicts for silver at the altar of justice." },
+              { title: "2. Harm to the Weak", text: "The innocent lose their homes while the wealthy buy impunity." },
+              { title: "3. No Mercy", text: "When law itself is poisoned, the whole city collapses." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 10,
+        name: "Stage 10 · Praise & Blame",
+        steps: [
+          {
+            instruction: "Read this classical tribute aloud with dignified civic pride.",
+            source: "Encomium · The City of Athens",
+            mode: "plain",
+            linesHtml: `Athens nurtured philosophy, drama, and self-government; when invasion threatened all Greece at Marathon and Salamis, her citizens stood first in the breach to defend common liberty.`,
+            plainText: "Athens nurtured philosophy, drama, and self-government; when invasion threatened all Greece at Marathon and Salamis, her citizens stood first in the breach to defend common liberty."
+          },
+          {
+            instruction: "Deliver a structured 45-second Praise OR Blame of Alcibiades using the 3 cue cards.",
+            source: "Encomium or Psogos · Alcibiades",
+            mode: "speak",
+            prompt: "Subject: Alcibiades (Choose Praise OR Blame).",
+            plainText: "Deliver a structured praise or blame of Alcibiades covering Origin, Deeds, and Character.",
+            cues: [
+              { title: "1. Origin & Training", text: "Noble lineage and ward of Pericles, yet spoiled by flattery." },
+              { title: "2. Decisive Deeds", text: "Brilliant commander who also defected to Sparta and Persia." },
+              { title: "3. Final Verdict", text: "Judge whether his genius or his vanity defined his legacy." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 11,
+        name: "Stage 11 · Comparison (Synkrisis)",
+        steps: [
+          {
+            instruction: "Read the head-to-head contrast aloud, stressing the alternating pivots.",
+            source: "Synkrisis · Achilles vs. Hector",
+            mode: "cues",
+            linesHtml: `Achilles fought to avenge his wounded <span class="cue-stress">honor</span><span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> while Hector fought to shield his <span class="cue-stress">city and child</span><span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span> Achilles was invincible by <span class="cue-stress">birth</span><span class="cue-pause">/</span> whereas Hector stood fast despite knowing <span class="cue-stress">certain doom</span><span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span>`,
+            plainText: "Achilles fought to avenge his wounded honor, while Hector fought to shield his city and child. Achilles was invincible by birth, whereas Hector stood fast despite knowing certain doom."
+          },
+          {
+            instruction: "Compare Athens vs. Sparta aloud point-by-point using the 3 criteria cards.",
+            source: "Synkrisis · Athens vs. Sparta",
+            mode: "speak",
+            prompt: "Head-to-Head: Which polis forms the superior citizen—Athens or Sparta?",
+            plainText: "Compare Athens and Sparta head-to-head across Education, Courage, and Legacy.",
+            cues: [
+              { title: "1. Education", text: "Open debate & arts vs. lifelong barracks discipline." },
+              { title: "2. Courage", text: "Voluntary civic devotion vs. obedience to strict law." },
+              { title: "3. Lasting Legacy", text: "Declare which city left the greater gift to humanity." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 12,
+        name: "Stage 12 · Impersonation (Ethopoeia)",
+        steps: [
+          {
+            instruction: "Read the crisis setting aloud to step into character.",
+            source: "Plato · Phaedo (Athens Prison, 399 BC)",
+            mode: "plain",
+            linesHtml: `The sun is setting behind the hills of Attica. The jailer has just brought the cup of hemlock, and your closest friends are weeping uncontrollably around your prison bed.`,
+            plainText: "The sun is setting behind the hills of Attica. The jailer has just brought the cup of hemlock, and your closest friends are weeping uncontrollably around your prison bed."
+          },
+          {
+            instruction: "Speak in the first person ('I') as Socrates calming his friends across Present, Past, and Future.",
+            source: "Ēthopoiia · Socrates' Final Words",
+            mode: "speak",
+            prompt: "Role: Socrates addressing his weeping friends before drinking the hemlock.",
+            plainText: "Perform Socrates speaking in first person across Present, Past, and Future.",
+            cues: [
+              { title: "1. Present Calm", text: "“Why do you weep now, my friends, at the very hour I sought?”" },
+              { title: "2. Past Life", text: "“All my life I practiced philosophy—learning how to die without fear.”" },
+              { title: "3. Future Resolve", text: "“Care for your souls and seek truth after I am gone.”" }
+            ]
+          }
+        ]
+      },
+      {
+        id: 13,
+        name: "Stage 13 · Vivid Description",
+        steps: [
+          {
+            instruction: "Read the visual description aloud, letting your voice paint the bronze, foam, and fire.",
+            source: "Ekphrasis · Dawn at Salamis",
+            mode: "plain",
+            linesHtml: `At first light, bronze trireme rams sheared through pine oars, churning the narrow strait into white foam and crimson splinters as helmsmen shouted above the crash of hulls.`,
+            plainText: "At first light, bronze trireme rams sheared through pine oars, churning the narrow strait into white foam and crimson splinters as helmsmen shouted above the crash of hulls."
+          },
+          {
+            instruction: "Describe a busy ancient marketplace (Agora) aloud so a blindfolded listener sees it.",
+            source: "Ekphrasis · The Athenian Agora",
+            mode: "speak",
+            prompt: "Paint the scene aloud in 45 seconds.",
+            plainText: "Vividly describe the Athenian Agora using Sight, Sound, and Motion.",
+            cues: [
+              { title: "1. Wide Sight", text: "Marble colonnades, striped awnings, olive-oil amphoras." },
+              { title: "2. Sharp Sounds", text: "Merchants haggling, bronze coins ringing, heralds calling." },
+              { title: "3. Close Motion", text: "Philosophers debating in the shade as runners weave past." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 14,
+        name: "Stage 14 · Thesis",
+        steps: [
+          {
+            instruction: "Read the philosophical question aloud with balanced deliberative poise.",
+            source: "Classical Thesis Question",
+            mode: "cues",
+            linesHtml: `“Should a free city build <span class="cue-stress">defensive walls</span><span class="cue-sym cue-rise">↗</span><span class="cue-pause">/</span> or rely solely on the <span class="cue-stress">courage</span> of its citizens?<span class="cue-sym cue-fall">↘</span><span class="cue-stop">//</span>”`,
+            plainText: "Should a free city build defensive walls, or rely solely on the courage of its citizens?"
+          },
+          {
+            instruction: "Argue your position aloud across the 3 philosophical cue cards—use ZERO proper names.",
+            source: "Thesis Deliberation (No Proper Names)",
+            mode: "speak",
+            prompt: "Question: Should a free city build defensive walls? (No city or person names).",
+            plainText: "Argue whether a free city should build walls using Principle, Counter-Objection, and Synthesis.",
+            cues: [
+              { title: "1. Core Principle", text: "State your thesis and prove why it protects civic liberty." },
+              { title: "2. Answer Objection", text: "Refute the strongest opposing fear (softness vs. annihilation)." },
+              { title: "3. Conclusion", text: "Summarize how courage and prudence belong together." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 15,
+        name: "Stage 15 · Mock Legislation (Nomos)",
+        steps: [
+          {
+            instruction: "Read the proposed statute aloud with crisp, authoritative legal cadence.",
+            source: "Proposed Statute · Mandatory Post-Office Audit",
+            mode: "plain",
+            linesHtml: `Be it enacted by the Assembly: Every magistrate and general shall submit all public accounts to open audit within thirty days of leaving office, and none shall depart the city until cleared by the auditors.`,
+            plainText: "Be it enacted by the Assembly: Every magistrate and general shall submit all public accounts to open audit within thirty days of leaving office, and none shall depart the city until cleared by the auditors."
+          },
+          {
+            instruction: "Address the Assembly for 45 seconds arguing FOR or AGAINST passing this law.",
+            source: "Nomos · Assembly Debate",
+            mode: "speak",
+            prompt: "Motion: Pass or Reject the Mandatory 30-Day Post-Office Audit Law.",
+            plainText: "Argue for or against the mandatory post-office audit law across Justice, Feasibility, and Benefit.",
+            cues: [
+              { title: "1. Justice", text: "Public power requires public accountability (or swift command without fear)." },
+              { title: "2. Feasibility", text: "Thirty days is practical and prevents flight with stolen funds." },
+              { title: "3. Call to Vote", text: "Urge the citizens to cast their ballots decisively." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 16,
+        name: "Stage 16 · Mock Trials & Debate",
+        steps: [
+          {
+            instruction: "Read the indictment facts aloud cleanly as Clerk of the Court.",
+            source: "The Trial of the Frontier General",
+            mode: "plain",
+            linesHtml: `Cut off during a winter siege with no word from Athens, a general melted down sacred gold offerings from a border temple to pay starving soldiers, saving the fortress and three thousand citizens. He now stands trial for capital sacrilege.`,
+            plainText: "Cut off during a winter siege with no word from Athens, a general melted down sacred gold offerings from a border temple to pay starving soldiers, saving the fortress and three thousand citizens. He now stands trial for capital sacrilege."
+          },
+          {
+            instruction: "Deliver your 60-second opening courtroom plea (Prosecution OR Defense) using the 3 cue cards.",
+            source: "Meletē · Opening Courtroom Plea",
+            mode: "speak",
+            prompt: "Case: The Frontier General (Argue Prosecution OR Defense).",
+            plainText: "Deliver an opening plea for the Frontier General covering Prooemium, Proof, and Epilogue.",
+            cues: [
+              { title: "1. Prooemium", text: "Address the jurors and frame the core principle at stake." },
+              { title: "2. Core Proof", text: "Written sacred law vs. supreme necessity of saving 3,000 lives." },
+              { title: "3. Epilogue", text: "Warn the jury what precedent their verdict sets for Athens." }
+            ]
+          },
+          {
+            instruction: "Live Cross-Examination: Deliver your argument—the Archon will reply aloud with two hard questions.",
+            source: "Meletē · Live Archon Cross-Examination",
+            mode: "court",
+            prompt: "Speak directly to the Court. After you click Check Delivery, the Presiding Archon will challenge you aloud.",
+            plainText: "Live courtroom cross-examination on the Trial of the Frontier General.",
+            cues: [
+              { title: "1. Stand Your Ground", text: "Answer the Archon's challenge directly without hedging." },
+              { title: "2. Turn the Question", text: "Expose the contradiction in your opponent's position." }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE & INITIALIZATION
+    // =========================================================================
+    let state = {
+      stageIdx: 0,
+      stepIdx: 0,
+      showCues: true,
+      customLines: {}, // key: `${stageIdx}-${stepIdx}`
+      courtHistory: []
+    };
+
+    let audioCtx = null;
+    let analyser = null;
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let chunks = [];
+    let currentBlob = null;
+    let currentUrl = null;
+    let isRecording = false;
+    let animId = null;
+    let timerId = null;
+    let startTime = 0;
+
+    let telemetry = {
+      hzSamples: [],
+      pauses: [],
+      inSilence: false,
+      silenceStart: 0,
+      hasSpoken: false
+    };
+    const waveBars = [];
+
+    function init() {
+      const sel = document.getElementById('stage-select');
+      CURRICULUM.forEach((st, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = st.name;
+        sel.appendChild(opt);
+      });
+      renderScreen();
+    }
+
+    function selectStage(idx) {
+      if (isRecording) stopRecording();
+      window.speechSynthesis?.cancel();
+      state.stageIdx = idx;
+      state.stepIdx = 0;
+      state.courtHistory = [];
+      resetDock();
+      renderScreen();
+    }
+
+    function selectStep(sIdx) {
+      if (isRecording) stopRecording();
+      window.speechSynthesis?.cancel();
+      state.stepIdx = sIdx;
+      resetDock();
+      renderScreen();
+    }
+
+    function advanceNextStep() {
+      const stage = CURRICULUM[state.stageIdx];
+      if (state.stepIdx < stage.steps.length - 1) {
+        selectStep(state.stepIdx + 1);
+      } else if (state.stageIdx < CURRICULUM.length - 1) {
+        selectStage(state.stageIdx + 1);
+      } else {
+        showToast("All 17 modules completed!");
+      }
+    }
+
+    // =========================================================================
+    // 3. CLEAN TELEPROMPTER RENDERER
+    // =========================================================================
+    function renderScreen() {
+      const stage = CURRICULUM[state.stageIdx];
+      const step = stage.steps[state.stepIdx];
+      const customKey = `${state.stageIdx}-${state.stepIdx}`;
+      const custom = state.customLines[customKey];
+
+      document.getElementById('stage-select').value = state.stageIdx;
+      document.getElementById('task-instruction').textContent = step.instruction;
+      document.getElementById('stage-progress-tag').textContent = `Step ${state.stepIdx + 1}/${stage.steps.length}`;
+      document.getElementById('source-label').textContent = custom ? "Fresh Classical Prompt" : step.source;
+
+      // Render Step Pills
+      const pillsEl = document.getElementById('step-pills');
+      pillsEl.innerHTML = stage.steps.map((_, i) => {
+        const active = i === state.stepIdx;
+        return `<button onclick="selectStep(${i})" class="w-7 h-7 rounded-lg text-xs font-mono font-semibold transition ${
+          active ? 'bg-ink text-white' : 'bg-soft text-muted hover:text-ink border border-border'
+        }">${i + 1}</button>`;
+      }).join('');
+
+      // Render Card Toggle Pill
+      const toggleEl = document.getElementById('card-mode-toggle');
+      if (step.mode === 'cues' && !custom) {
+        toggleEl.innerHTML = `<button onclick="toggleCues()" class="px-2.5 py-1 rounded-lg border border-border bg-card hover:bg-soft text-xs font-medium text-ink transition">
+          Cues: <span class="text-accent font-semibold">${state.showCues ? 'On' : 'Off'}</span>
+        </button>`;
+      } else if (step.mode === 'memory' && !custom) {
+        const pct = Math.round((1 - step.maskRatio) * 100);
+        toggleEl.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-soft text-xs font-mono text-muted">Visible: ${pct}%</span>`;
+      } else {
+        toggleEl.innerHTML = '';
+      }
+
+      // Render Center Content
+      const contentEl = document.getElementById('teleprompter-content');
+      contentEl.className = `space-y-5 ${!state.showCues ? 'hide-cues' : ''}`;
+
+      if (custom) {
+        contentEl.innerHTML = `<div class="font-teleprompter text-ink whitespace-pre-line">${escapeHtml(custom)}</div>`;
+        return;
+      }
+
+      if (step.mode === 'cues' || step.mode === 'plain') {
+        let html = `<div class="font-teleprompter text-ink">${step.linesHtml}</div>`;
+        if (step.cues) {
+          html += renderCueGrid(step.cues);
+        }
+        contentEl.innerHTML = html;
+      } else if (step.mode === 'memory') {
+        const maskedLines = step.lines.map((line, lIdx) => {
+          const words = line.split(/\s+/);
+          return `<div>${words.map((w, wIdx) => {
+            if (step.maskRatio === 0) return escapeHtml(w);
+            if (step.maskRatio === 1) return `<span onclick="this.classList.toggle('revealed')" class="mask-word">${escapeHtml(w)}</span>`;
+            if (step.maskRatio >= 0.75 && wIdx < 2) return `<strong class="text-accent">${escapeHtml(w)}</strong>`;
+            const hash = ((lIdx * 7 + wIdx * 13) % 10) / 10;
+            if (hash < step.maskRatio) {
+              return `<span onclick="this.classList.toggle('revealed')" class="mask-word">${escapeHtml(w)}</span>`;
+            }
+            return escapeHtml(w);
+          }).join(' ')}</div>`;
+        }).join('');
+        contentEl.innerHTML = `<div class="font-teleprompter text-ink space-y-2">${maskedLines}</div>`;
+      } else if (step.mode === 'speak' || step.mode === 'court') {
+        let html = `<div class="font-teleprompter text-ink">${escapeHtml(step.prompt)}</div>`;
+        if (step.cues) {
+          html += renderCueGrid(step.cues);
+        }
+        if (step.mode === 'court' && state.courtHistory.length > 0) {
+          html += `<div class="pt-4 border-t border-border space-y-2.5">${state.courtHistory.map(turn => `
+            <div class="p-3.5 rounded-xl text-sm leading-relaxed ${turn.role === 'Archon' ? 'bg-orange-50/80 border border-orange-200 text-ink' : 'bg-soft text-muted'}">
+              <strong class="font-mono text-xs uppercase ${turn.role === 'Archon' ? 'text-accent' : 'text-ink'}">${turn.role}: </strong>
+              <span>${escapeHtml(turn.text)}</span>
+            </div>
+          `).join('')}</div>`;
+        }
+        contentEl.innerHTML = html;
+      }
+    }
+
+    function renderCueGrid(cues) {
+      const cols = cues.length === 4 ? 'sm:grid-cols-2' : 'sm:grid-cols-3';
+      return `<div class="grid grid-cols-1 ${cols} gap-3 pt-2">
+        ${cues.map(c => `
+          <div class="p-3.5 rounded-xl bg-soft border border-border/80 space-y-1">
+            <div class="text-xs font-semibold text-accent">${escapeHtml(c.title)}</div>
+            <div class="text-xs text-ink leading-relaxed">${escapeHtml(c.text)}</div>
+          </div>
+        `).join('')}
+      </div>`;
+    }
+
+    function toggleCues() {
+      state.showCues = !state.showCues;
+      renderScreen();
+    }
+
+    function getCurrentPlainText() {
+      const stage = CURRICULUM[state.stageIdx];
+      const step = stage.steps[state.stepIdx];
+      const custom = state.customLines[`${state.stageIdx}-${state.stepIdx}`];
+      if (custom) return custom;
+      if (step.lines) return step.lines.join(' ');
+      return step.plainText || step.prompt || '';
+    }
+
+    function listenToLines() {
+      if (!('speechSynthesis' in window)) {
+        showToast("Speech playback unavailable in this browser.");
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(getCurrentPlainText());
+      utter.lang = 'en-US';
+      utter.rate = 0.92;
+      window.speechSynthesis.speak(utter);
+    }
+
+    // =========================================================================
+    // 4. WEB AUDIO API: LIVE PITCH (F0) & PAUSE TELEMETRY
+    // =========================================================================
+    function detectPitch(buf, sampleRate) {
+      let rms = 0;
+      for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      rms = Math.sqrt(rms / buf.length);
+      if (rms < 0.012) return { hz: 0, rms };
+
+      const n = buf.length;
+      const c = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n - i; j++) c[i] += buf[j] * buf[j + i];
+      }
+      let d = 0;
+      while (d < n - 1 && c[d] > c[d + 1]) d++;
+      let maxval = -1, maxpos = -1;
+      for (let i = d; i < n; i++) {
+        if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
+      }
+      if (maxpos <= 0) return { hz: 0, rms };
+      const hz = sampleRate / maxpos;
+      return (hz >= 75 && hz <= 420) ? { hz, rms } : { hz: 0, rms };
+    }
+
+    async function startRecording() {
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true }
+        });
+
+        telemetry = { hzSamples: [], pauses: [], inSilence: false, silenceStart: 0, hasSpoken: false };
+        waveBars.length = 0;
+
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = audioCtx.createMediaStreamSource(mediaStream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        src.connect(analyser);
+
+        const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+        chunks = [];
+        mediaRecorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
+        mediaRecorder.ondataavailable = e => { if (e.data?.size > 0) chunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          currentBlob = new Blob(chunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          if (currentUrl) URL.revokeObjectURL(currentUrl);
+          currentUrl = URL.createObjectURL(currentBlob);
+          document.getElementById('audio-player').src = currentUrl;
+          showDockState('review');
+        };
+
+        mediaRecorder.start(200);
+        isRecording = true;
+        startTime = performance.now();
+        showDockState('recording');
+
+        timerId = setInterval(() => {
+          const sec = Math.floor((performance.now() - startTime) / 1000);
+          const m = Math.floor(sec / 60);
+          const s = String(sec % 60).padStart(2, '0');
+          document.getElementById('stop-timer-label').textContent = `Stop (${m}:${s})`;
+        }, 250);
+
+        loopTelemetry();
+      } catch (err) {
+        showToast("Microphone blocked—use 'Upload audio' next to Record.");
+      }
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      cancelAnimationFrame(animId);
+      clearInterval(timerId);
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      mediaStream?.getTracks().forEach(t => t.stop());
+      if (audioCtx && audioCtx.state !== 'closed') audioCtx.close();
+    }
+
+    function loopTelemetry() {
+      if (!isRecording || !analyser) return;
+      const buf = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(buf);
+      const { hz, rms } = detectPitch(buf, audioCtx.sampleRate);
+      const now = performance.now();
+
+      if (hz > 0) {
+        if (telemetry.inSilence && telemetry.hasSpoken && (now - telemetry.silenceStart) >= 350) {
+          telemetry.pauses.push(Math.round(now - telemetry.silenceStart));
+          document.getElementById('live-pauses').textContent = `${telemetry.pauses.length} pauses`;
+        }
+        telemetry.inSilence = false;
+        telemetry.hasSpoken = true;
+        telemetry.hzSamples.push(Math.round(hz));
+        document.getElementById('live-hz').textContent = `${Math.round(hz)} Hz`;
+      } else if (!telemetry.inSilence) {
+        telemetry.inSilence = true;
+        telemetry.silenceStart = now;
+      }
+
+      waveBars.push({ rms, isPause: telemetry.inSilence && telemetry.hasSpoken && (now - telemetry.silenceStart) >= 350 });
+      if (waveBars.length > 90) waveBars.shift();
+      drawWave();
+      animId = requestAnimationFrame(loopTelemetry);
+    }
+
+    function drawWave() {
+      const canvas = document.getElementById('wave-canvas');
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const barW = canvas.width / 90;
+      waveBars.forEach((b, i) => {
+        const x = i * barW;
+        if (b.isPause) {
+          ctx.fillStyle = '#FED7AA';
+          ctx.fillRect(x, 4 * dpr, barW - 1, canvas.height - 8 * dpr);
+        } else {
+          const h = Math.max(3 * dpr, Math.min(canvas.height, b.rms * canvas.height * 4.5));
+          ctx.fillStyle = '#C2410C';
+          ctx.fillRect(x, (canvas.height - h) / 2, Math.max(2, barW - 2), h);
+        }
+      });
+    }
+
+    function togglePlayTake() {
+      const p = document.getElementById('audio-player');
+      if (!p.src) return;
+      if (p.paused) {
+        p.play();
+        document.getElementById('play-icon').textContent = '⏸';
+        document.getElementById('play-label').textContent = 'Pause';
+        p.onended = () => {
+          document.getElementById('play-icon').textContent = '▶';
+          document.getElementById('play-label').textContent = 'Play';
+        };
+      } else {
+        p.pause();
+        document.getElementById('play-icon').textContent = '▶';
+        document.getElementById('play-label').textContent = 'Play';
+      }
+    }
+
+    function redoRecording() {
+      resetDock();
+      startRecording();
+    }
+
+    function handleFileUpload(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      currentBlob = file;
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(file);
+      document.getElementById('audio-player').src = currentUrl;
+      showDockState('review');
+    }
+
+    function showDockState(mode) {
+      document.getElementById('dock-idle').classList.toggle('hidden', mode !== 'idle');
+      document.getElementById('dock-recording').classList.toggle('hidden', mode !== 'recording');
+      document.getElementById('dock-review').classList.toggle('hidden', mode !== 'review');
+      document.getElementById('live-telemetry-bar').classList.toggle('hidden', mode !== 'recording');
+    }
+
+    function resetDock() {
+      currentBlob = null;
+      document.getElementById('feedback-section').classList.add('hidden');
+      showDockState('idle');
+    }
+
+    // =========================================================================
+    // 5. GEMINI MULTIMODAL AUDIO EVALUATION & NEW LINES GENERATOR
+    // =========================================================================
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onloadend = () => resolve(r.result.split(',')[1]);
+        r.onerror = reject;
+        r.readAsDataURL(blob);
+      });
+    }
+
+    async function callGemini(parts, systemText, jsonSchema = null) {
+      const apiKey = "";
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ role: 'user', parts }],
+        systemInstruction: { parts: [{ text: systemText }] }
+      };
+      if (jsonSchema) {
+        payload.generationConfig = {
+          responseMimeType: "application/json",
+          responseSchema: jsonSchema
+        };
+      }
+
+      const delays = [1000, 2000, 4000];
+      for (let i = 0; i <= delays.length; i++) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const out = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (out) return out;
+          throw new Error("Empty response");
+        } catch (err) {
+          if (i === delays.length) throw err;
+          await new Promise(r => setTimeout(r, delays[i]));
+        }
+      }
+    }
+
+    async function checkDelivery() {
+      if (!currentBlob) return;
+      const btn = document.getElementById('btn-check-delivery');
+      const lbl = document.getElementById('check-label');
+      btn.disabled = true;
+      lbl.textContent = 'Analyzing...';
+
+      const stage = CURRICULUM[state.stageIdx];
+      const step = stage.steps[state.stepIdx];
+      const target = getCurrentPlainText();
+      const hzInfo = telemetry.hzSamples.length
+        ? `Pitch F0: ${Math.min(...telemetry.hzSamples)}–${Math.max(...telemetry.hzSamples)} Hz, Pauses: ${telemetry.pauses.length}`
+        : "Uploaded audio file";
+
+      try {
+        const b64 = await blobToBase64(currentBlob);
+        const mime = (currentBlob.type || 'audio/webm').split(';')[0];
+
+        const schema = {
+          type: "OBJECT",
+          properties: {
+            verdict: { type: "STRING" },
+            pitchScore: { type: "INTEGER" },
+            pitchNote: { type: "STRING" },
+            pauseScore: { type: "INTEGER" },
+            pauseNote: { type: "STRING" },
+            contentScore: { type: "INTEGER" },
+            contentNote: { type: "STRING" },
+            concreteFix: { type: "STRING" },
+            archonReply: { type: "STRING" }
+          },
+          required: ["verdict", "pitchScore", "pitchNote", "pauseScore", "pauseNote", "contentScore", "contentNote", "concreteFix"]
+        };
+
+        const sys = `You are a concise, expert Classical Greek Rhetoric Coach evaluating a student's spoken audio for ${stage.name}.
+Listen to the audio recording and compare against the target task: "${step.instruction}" (${target}).
+Keep every note crisp (1 short sentence max). If this is Stage 16 Step 3 (Live Cross-Examination), also include a sharp 2-sentence opposing Archon reply + question in archonReply.`;
+
+        const raw = await callGemini(
+          [
+            { text: `Target: ${target}\nTelemetry: ${hzInfo}` },
+            { inlineData: { mimeType: mime, data: b64 } }
+          ],
+          sys,
+          schema
+        );
+
+        const res = JSON.parse(raw);
+        renderFeedback(res);
+
+        if (step.mode === 'court' && res.archonReply) {
+          state.courtHistory.push({ role: 'You', text: `[Spoken Plea · ${hzInfo}]` });
+          state.courtHistory.push({ role: 'Archon', text: res.archonReply });
+          renderScreen();
+          const u = new SpeechSynthesisUtterance(res.archonReply);
+          u.rate = 0.96;
+          window.speechSynthesis?.speak(u);
+        }
+      } catch (e) {
+        showToast("Evaluation failed—please try a short recording again.");
+      } finally {
+        btn.disabled = false;
+        lbl.textContent = 'Check Delivery →';
+      }
+    }
+
+    function renderFeedback(res) {
+      document.getElementById('overall-verdict').textContent = res.verdict;
+      document.getElementById('feedback-fix').textContent = res.concreteFix;
+
+      const items = [
+        { label: "Pitch & Stress", score: res.pitchScore, note: res.pitchNote },
+        { label: "Pauses & Pacing", score: res.pauseScore, note: res.pauseNote },
+        { label: "Structure & Content", score: res.contentScore, note: res.contentNote }
+      ];
+
+      document.getElementById('feedback-metrics').innerHTML = items.map(m => `
+        <div class="p-3.5 rounded-xl bg-soft border border-border/80 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-muted">${m.label}</span>
+            <span class="text-xs font-mono font-bold ${m.score >= 75 ? 'text-sage' : 'text-accent'}">${m.score}/100</span>
+          </div>
+          <p class="text-xs text-ink leading-relaxed">${escapeHtml(m.note)}</p>
+        </div>
+      `).join('');
+
+      const sec = document.getElementById('feedback-section');
+      sec.classList.remove('hidden');
+      sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    async function generateFreshLines() {
+      const btn = document.getElementById('btn-new-lines');
+      btn.disabled = true;
+      const stage = CURRICULUM[state.stageIdx];
+      const step = stage.steps[state.stepIdx];
+
+      try {
+        const sys = `Generate ONLY fresh, clear spoken lines or a concise prompt (2–4 sentences max) for ${stage.name} (${step.instruction}). No commentary or labels.`;
+        const text = await callGemini([{ text: `Create new practice lines for ${stage.name}.` }], sys);
+        state.customLines[`${state.stageIdx}-${state.stepIdx}`] = text.trim();
+        resetDock();
+        renderScreen();
+        showToast("New lines ready.");
+      } catch (e) {
+        showToast("Could not generate new lines.");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // 6. GITHUB BUNDLE & SOURCE EXPORT
+    // =========================================================================
+    function openExportModal() {
+      const m = document.getElementById('export-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeExportModal() {
+      const m = document.getElementById('export-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function getCleanHtmlSource() {
+      return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    }
+
+    async function downloadGitHubZip() {
+      if (typeof JSZip === 'undefined') {
+        showToast("ZIP library unavailable.");
+        return;
+      }
+      const zip = new JSZip();
+      zip.file("index.html", getCleanHtmlSource());
+      zip.file(".gitignore", ".DS_Store\nnode_modules/\n.env\n");
+      zip.file("README.md", `# PROGYMNASMATA — Classical Greek Rhetoric Oral Studio\n\nA minimalist, voice-first teleprompter and acoustic training studio covering Pre-Stage 0 (Dialectic, Logic & Fallacies) through all 16 classical Progymnasmata stages.\n\n## Run Locally or on GitHub Pages\n1. Open \`index.html\` directly in any modern browser with microphone access.\n2. Or push this repository to GitHub and enable **Settings → Pages → Deploy from branch (main)**.\n`);
+
+      const blob = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = "progymnasmata-oral-studio.zip";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded progymnasmata-oral-studio.zip");
+    }
+
+    function copySourceCode() {
+      const ta = document.createElement('textarea');
+      ta.value = getCleanHtmlSource();
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast("Copied full index.html to clipboard");
+    }
+
+    // =========================================================================
+    // 7. HELPERS
+    // =========================================================================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
